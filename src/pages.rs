@@ -180,7 +180,9 @@ impl Site {
         if p.is_empty() {
             return self.find("/index.html");
         }
-        self.find(p).or_else(|| self.find(&format!("{p}.html")))
+        self.find(p)
+            .or_else(|| self.find(&format!("{p}.html")))
+            .or_else(|| self.find(&format!("{p}/index.html")))
     }
 
     /// The one address of a page reached another way: `/create.html` and `/create/` are `/create`, `/index.html` and
@@ -191,7 +193,11 @@ impl Site {
             return None;
         }
         let page = asset.path.trim_end_matches(".html");
-        let page = if page == "/index" { "/" } else { page };
+        let page = if page == "/index" {
+            "/"
+        } else {
+            page.strip_suffix("/index").unwrap_or(page)
+        };
         (path != page).then(|| page.to_string())
     }
 }
@@ -205,7 +211,8 @@ fn sitemap(body: &[u8], home_url: &str, pages: &[String]) -> String {
                 return true;
             };
             let name = loc.strip_prefix(home_url).unwrap_or(loc).trim_matches('/');
-            name.is_empty() || pages.iter().any(|p| p == name)
+            // Pages in subdirectories (a home's overlay) are not choosable, so they are always served.
+            name.is_empty() || name.contains('/') || pages.iter().any(|p| p == name)
         })
         .map(|l| format!("{l}\n"))
         .collect()
@@ -214,6 +221,14 @@ fn sitemap(body: &[u8], home_url: &str, pages: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sitemap_keeps_pages_in_subdirectories() {
+        let body = b"<urlset>\n<url><loc>https://h.example/</loc></url>\n<url><loc>https://h.example/developers</loc></url>\n<url><loc>https://h.example/docs/start</loc></url>\n</urlset>\n";
+        let out = sitemap(body, "https://h.example", &["card".to_string()]);
+        assert!(out.contains("/docs/start") && out.contains("<loc>https://h.example/</loc>"));
+        assert!(!out.contains("/developers"));
+    }
 
     #[test]
     fn selections() {

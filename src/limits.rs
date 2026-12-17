@@ -106,9 +106,7 @@ impl Limiter {
     /// Count a request against its address, and check that the identity it names has failures left. Returns
     /// `Err(retry_after)` if a limit is exceeded. Report the outcome with [`Limiter::failed`].
     pub fn check(&self, class: &Class, address: &str, account: Option<&str>, now: i64) -> Result<(), i64> {
-        let Ok(mut map) = self.0.lock() else {
-            return Ok(());
-        };
+        let mut map = self.0.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(limit) = class.address {
             let e = map
                 .entry((class.name, format!("a:{}", address_key(address))))
@@ -136,9 +134,7 @@ impl Limiter {
         let (Some(limit), Some(a)) = (class.identity, account) else {
             return;
         };
-        let Ok(mut map) = self.0.lock() else {
-            return;
-        };
+        let mut map = self.0.lock().unwrap_or_else(|e| e.into_inner());
         let e = map.entry((class.name, format!("i:{a}"))).or_insert((now, 0));
         if now - e.0 >= limit.window {
             *e = (now, 0);
@@ -148,9 +144,9 @@ impl Limiter {
 
     /// Drop windows that have ended (called periodically).
     pub fn sweep(&self, now: i64) {
-        if let Ok(mut map) = self.0.lock() {
-            map.retain(|_, (start, _)| now - *start < 2 * HOUR);
-        }
+        // A panic elsewhere while the lock was held must not turn the limits off: the counters stay usable.
+        let mut map = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        map.retain(|_, (start, _)| now - *start < 2 * HOUR);
     }
 }
 

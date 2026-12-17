@@ -51,9 +51,11 @@ fn file_tokens(text: &str) -> impl Iterator<Item = &str> {
         .filter_map(|l| l.split('#').next()?.split_whitespace().next())
 }
 
-/// Equality that takes the same time wherever the first difference is.
+/// Equality whose time depends on neither the first difference nor the lengths: the SHA-256 digests are compared in
+/// constant time.
 fn same(a: &[u8], b: &[u8]) -> bool {
-    a.len() == b.len() && a.iter().zip(b).fold(0u8, |d, (x, y)| d | (x ^ y)) == 0
+    let (a, b) = (rootcard::crypto::sha256(a), rootcard::crypto::sha256(b));
+    a.iter().zip(&b).fold(0u8, |d, (x, y)| d | (x ^ y)) == 0
 }
 
 impl Registration {
