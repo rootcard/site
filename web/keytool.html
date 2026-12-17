@@ -60,8 +60,9 @@
             your username.</li>
           <li>Enter <code>{{home.host}}</code> as the host (the key tool adds <code>https://</code> and checks this
             home's <code>/.well-known/rootcard</code>).</li>
-          <li>Choose the operation. To move here from another home, enter <code>{{home.host}}</code> as the target
-            host.</li>
+          <li>Choose the operation.<!--#if open--> To move here from another home, enter <code>{{home.host}}</code> as
+            the target host.<!--#endif--><!--#if invite--> Moving here from another home needs an invitation, which the
+            key tool cannot send: ask the operator.<!--#endif--><!--#if closed--> {{home.name}} takes no identities moving in.<!--#endif--></li>
         </ol>
         <div class="notice warn"><p>Never type your recovery key into a website, this one included. A page a server
           sends you can be changed by that server; a file on your disk cannot.</p></div>

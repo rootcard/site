@@ -256,8 +256,9 @@ function activate() {
       });
       $("previewNote").textContent = "Your ID card. Anyone can verify it against your public log.";
       $("doneHandle").textContent = state.handle;
-      $("signin").href = `/account?h=${encodeURIComponent(state.handle)}`;
-      $("viewCard").href = `/card?h=${encodeURIComponent(state.handle)}`;
+      // Either is left out with its page (ROOTCARD_SITE_PAGES).
+      if ($("signin")) $("signin").href = `/account?h=${encodeURIComponent(state.handle)}`;
+      if ($("viewCard")) $("viewCard").href = `/card?h=${encodeURIComponent(state.handle)}`;
       clearCard();
       step(3);
     } catch (err) {

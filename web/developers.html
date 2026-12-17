@@ -22,7 +22,7 @@
         with a fresh challenge and <code>verifyProof</code>. No central API.</p></a>
       <a class="feature" href="#host"><h3>Run your own host</h3><p>Give your service a standard username-and-password
         login with <code>rootcard-host</code>. No password hashes in your database.</p></a>
-      <a class="feature" href="#api"><h3>Use {{home.name}}</h3><p>One public home for the <code>{{home.realm}}</code> realm, with
+      <a class="feature" href="#api"><h3>Use {{home.name}}</h3><p>One <!--#if open-->public <!--#endif-->home for the <code>{{home.realm}}</code> realm, with
         the recommended HTTP binding and open CORS.</p></a>
     </div>
   </div>
@@ -38,9 +38,9 @@
           you deal with, and key your accounts by the account id: it never changes.</p>
         <p class="muted">Signed-in users of {{home.name}} can make proofs on their account page. A proof can also sign a
           public <em>statement</em> instead of your challenge ([PRF-5]): it is replayable by design, so it should say
-          what it is for and until when. Anyone can check either kind in the browser on the
+          what it is for and until when.<!--#if card--> Anyone can check either kind in the browser on the
           <a href="/card">look-up page</a>, which stamps the result on the ID card; the account page gives statements
-          out as a link (<code>/card#proof=…</code>).</p>
+          out as a link (<code>/card#proof=…</code>).<!--#endif--></p>
       </div>
       <pre><span class="k">import</span> { verifyProof, compareLogs } <span class="k">from</span> <span class="s">"rootcard"</span>;
 
@@ -75,7 +75,7 @@ state.handle    <span class="c">// "Astra#3F9C", for display</span></pre>
           <code>https://id.example.com/create#invite=…</code>) or a <b>closed</b> home
           (<code>ROOTCARD_SITE_REGISTRATION=closed</code>: no new identities). <code>ROOTCARD_SITE_PAGES=minimal</code>
           leaves only the pages its users need: sign-in, look-up, the key tool, the policy and, unless closed,
-          registration. In every mode the identities it holds sign in, prove and move like on any home.</p>
+          registration. In every mode the identities it holds sign in, prove and move as on any home.</p>
         <ul class="muted">
           <li>Hosts never see a password and never run Argon2id.</li>
           <li>Build the core without its <code>vault</code> feature.</li>
@@ -149,7 +149,8 @@ rk.fill(0);
         <p class="muted">The core does no I/O: <code>linkRequests</code> says what to fetch, you fetch it (HTTPS, no
           redirects, no credentials, at most 64 KiB, 10 s), and <code>checkLink</code> decides. The services are
           descriptors bundled with the packages, never loaded at run time. Signed-in users of {{home.name}} add links
-          on their account page; the <a href="/card">look-up page</a> checks them in the viewer's browser, on request.</p>
+          on their account page<!--#if card-->; the <a href="/card">look-up page</a> checks them in the viewer's browser, on
+          request<!--#endif-->.</p>
       </div>
       <pre><span class="k">const</span> registry = rc.registry();
 <span class="k">const</span> { data } = <span class="k">await</span> rc.verifyPublic(profile, state);

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Operator and policy — {{home.name}}</title>
-<meta name="description" content="Who runs {{home.name}}, its host key, what it stores, and how to leave. {{home.name}} is one public rootcard home among many.">
+<meta name="description" content="Who runs {{home.name}}, its host key, what it stores, and how to leave. {{home.name}} is one rootcard home among many.">
 <!--#include head-->
 </head>
 <body data-page="policy">
@@ -11,7 +11,7 @@
   <div class="wrap page-head">
     <span class="eyebrow">Operator and policy</span>
     <h1>Who runs this home, and what it keeps.</h1>
-    <p>{{home.name}} is one public home for rootcard identities. This page says who operates it, which key it signs with,
+    <p>{{home.name}} is one <!--#if open-->public <!--#endif-->home for rootcard identities. This page says who operates it, which key it signs with,
       what it stores and how to leave. It describes this home only, not the rootcard standard or other homes.</p>
   </div>
 
@@ -19,7 +19,7 @@
     <div>
       <section class="panel" id="operator">
         <h2>Operator</h2>
-        <p>{{home.name}} is operated by <a class="mono" href="/card?h={{home.operator_query}}">{{home.operator}}</a>. That is a rootcard
+        <p>{{home.name}} is operated by <!--#if card--><a class="mono" href="/card?h={{home.operator_query}}">{{home.operator}}</a><!--#else--><span class="mono">{{home.operator}}</span><!--#endif-->. That is a rootcard
           identity: its ID card is verified in your browser when you open it, and its public profile carries the
           operator's contact details.</p>
         <p class="muted">The site runs <a href="{{home.source}}">open-source software</a> built on
@@ -43,9 +43,10 @@
         <ul class="muted">
           <li>It cannot reset your password, recover a lost recovery card, read your vault or sign in as you. Nobody can
             ask the operator to do any of this: it is not technically possible.</li>
-          <li>Download your account file at any time from <a href="/account">your account</a>.</li>
+          <li>Download your account file at any time from <!--#if account--><a href="/account">your account</a><!--#else-->your account<!--#endif-->,
+            again after every change: a file from before a change does not carry it.</li>
           <li>Move to another home, or retire the identity for good, with the recovery card and the
-            <a href="/keytool">key tool</a>. Your id and handle stay the same when you move.</li>
+            <!--#if keytool--><a href="/keytool">key tool</a><!--#else-->key tool<!--#endif-->. Your id and handle stay the same when you move.</li>
         </ul>
       </section>
 
@@ -54,9 +55,9 @@
         <ul class="muted">
           <li><!--#if open-->Free to use for the <code>{{home.realm}}</code> realm, open to anyone.<!--#endif--><!--#if invite-->For
             the <code>{{home.realm}}</code> realm. New identities need an invitation from the operator; once here, an
-            identity works like on any home, and can leave like from any home.<!--#endif--><!--#if closed-->For the
+            identity works as on any home, and can leave as from any home.<!--#endif--><!--#if closed-->For the
             <code>{{home.realm}}</code> realm. This home takes no new identities; the ones it holds keep working, and can
-            leave like from any home.<!--#endif--> Usage is limited per network address and per identity<!--#if developers-->; the
+            leave as from any home.<!--#endif--> Usage is limited per network address and per identity<!--#if developers-->; the
             limits are listed in <a href="/developers#api">this home's API</a><!--#endif-->.</li>
           <li>rootcard is pre-1.0 and has not had an external security review. The service is offered as is, with no
             guarantee of availability. Keep your recovery card and an account file so you can move if this home goes
@@ -69,7 +70,7 @@
       <div class="panel">
         <h3>In short</h3>
         <dl class="kv">
-          <dt>Operator</dt><dd><a class="mono" href="/card?h={{home.operator_query}}">{{home.operator}}</a></dd>
+          <dt>Operator</dt><dd><!--#if card--><a class="mono" href="/card?h={{home.operator_query}}">{{home.operator}}</a><!--#else--><span class="mono">{{home.operator}}</span><!--#endif--></dd>
           <dt>Realm</dt><dd><code>{{home.realm}}</code></dd>
           <dt>Software</dt><dd>rootcard {{rootcard_version}}, open source</dd>
           <dt>Stores passwords</dt><dd>No</dd>

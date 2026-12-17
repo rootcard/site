@@ -64,25 +64,31 @@ Tick a box when the fix is merged. Line numbers refer to `0da7ed7`.
 
 ## Phase 3: content and docs
 
-- [ ] **9. Misleading FAQ on linking.** `web/index.html:119-121` implies services cannot link accounts; every service sees
+- [x] **9. Misleading FAQ on linking.** `web/index.html:119-121` implies services cannot link accounts; every service sees
   the same account id and handle (`developers.html:38`).
   *Fix:* say so; separate identities for accounts that must not be linked.
-- [ ] **10. The account file goes stale.** `create.html:86-88`, `index.html:113-114`, `policy.html:192` say the account
+  *Done:* the FAQ says every service sees the same id and handle, and points to separate identities.
+- [x] **10. The account file goes stale.** `create.html:86-88`, `index.html:113-114`, `policy.html:192` say the account
   file plus the recovery card "moves everything".
   *Fix:* say to download a fresh account file after each change (and which password opens it); repeat on `/account`.
-- [ ] **11. Copy that is wrong for invite-only and closed homes.** "Use the key tool to move here" (`keytool.html:180-181`,
+  *Done:* `create.html`, `index.html`, `policy.html` and `/account` say to download a new file after each change, and what opens it.
+- [x] **11. Copy that is wrong for invite-only and closed homes.** "Use the key tool to move here" (`keytool.html:180-181`,
   `account.html:48-50`) fails there (README:113-114). "Public home" in `index.html:4-5`, `policy.html:5`, `:14`,
   `developers.html:25-26`, `_partials/head.html:11`.
   *Fix:* `<!--#if open-->` markers, or neutral wording.
-- [ ] **12. Links to left-out pages remain.** README:121 says left-out pages are dropped from other pages' links, but
+  *Done:* "public" only with `<!--#if open-->`; moving here says, by mode, that the key tool cannot send an invite or that the home takes none.
+- [x] **12. Links to left-out pages remain.** README:121 says left-out pages are dropped from other pages' links, but
   unmarked links exist: `/keytool` (`account.html:46`, `:219`, `policy.html:178`), `/account` (`policy.html:176`,
   `create.html:90`), `/card` (`create.html:92`, `account.html:78`, `:117`, `:201`, `developers.html:42`, `:152`).
   The test `closed_minimal_site` (`src/pages.rs:231`) only checks `/create`, `/developers`, `/rootcard`.
   *Fix:* add markers; extend the test to every page that can be left out.
-- [ ] **13. "Run your own home" is missing steps** (README:43-76): register first, then set `operator` /
+  *Done:* every link to a page that can be left out is in a marker (with `&` for two flags, `src/cond.rs`), and the test `no_link_to_a_page_left_out` leaves out each page in turn, in every mode.
+- [x] **13. "Run your own home" is missing steps** (README:43-76): register first, then set `operator` /
   `operator_account` and rebuild; a `docker run` example (`-p`, `-v /data`, reverse proxy/TLS, DNS); override
   `ROOTCARD_SITE_URLS` to test locally; replace `og.png`.
-- [ ] **14.** `index.html:112-114`: say plainly that without the recovery card the identity is lost when the home goes away.
+  *Done:* README "Step by step": DNS and TLS, a placeholder operator, `docker run` with `/data`, the operator identity and a rebuild, `og.png`, `ROOTCARD_SITE_URLS` locally.
+- [x] **14.** `index.html:112-114`: say plainly that without the recovery card the identity is lost when the home goes away.
+  *Done:* in the FAQ answer about the home going away.
 
 ## Phase 4: low
 
@@ -117,7 +123,7 @@ Accessibility:
 
 Text:
 - [ ] The README route table lacks `POST /invite`, `/stats.json`, `/sitemap.xml`, `/download/…`; `Hexagon#DNTT` is
-  hardcoded at README:36.
+  hardcoded at README:36 (the handle is fixed since; the routes are still open).
 - [ ] Overclaims: "no server can … lock you out" (`index.html:5`); "Closing the tab signs you out" (`account.html:59`;
   the server session lives up to 24 h).
 - [ ] `policy.html` "What is stored" omits the invites file.
