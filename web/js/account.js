@@ -132,7 +132,8 @@ function showSignedOut() {
   $("signedOut").hidden = false;
   $("lockField").hidden = true;
   // Proofs of the signed-out identity stay valid, but are not left on screen for the next person.
-  for (const id of ["proofOut", "copyProof", "copyProofLink", "openProof", "proofLinkNote"]) $(id).hidden = true;
+  // openProof is left out with /card (ROOTCARD_SITE_PAGES).
+  for (const id of ["proofOut", "copyProof", "copyProofLink", "openProof", "proofLinkNote"]) if ($(id)) $(id).hidden = true;
   $("proofOut").textContent = "";
   for (const id of ["pName", "pAbout", "pUrl", "pNote", "newPassword", "newPassword2", "recipient", "challenge", "lName", "lUid", "lValue"]) $(id).value = "";
   $("facts").replaceChildren();
@@ -205,7 +206,7 @@ function show() {
   fact(dl, "Version", `${state.version.seq} · ${state.version.hash.slice(0, 16)}…`, true);
   fact(dl, "Instance", `${state.instance.reason} · ${new Date((instanceTime(log, state) ?? 0) * 1000).toLocaleString()}`);
   fact(dl, "Passwords", S.u.info.slots.map((x) => x.label).join(", "));
-  $("publicLink").href = `/card?h=${encodeURIComponent(state.handle)}`;
+  if ($("publicLink")) $("publicLink").href = `/card?h=${encodeURIComponent(state.handle)}`;
   const d = S.publicData;
   $("pName").value = typeof d["user.name"] === "string" ? d["user.name"] : "";
   $("pAbout").value = typeof d["user.about"] === "string" ? d["user.about"] : "";
@@ -213,7 +214,7 @@ function show() {
   const note = S.u.contents.data["user.note"];
   $("pNote").value = typeof note === "string" ? note : "";
   $("token").textContent = rc.linkToken(state.account);
-  $("linksCard").href = `/card?h=${encodeURIComponent(state.handle)}`;
+  if ($("linksCard")) $("linksCard").href = `/card?h=${encodeURIComponent(state.handle)}`;
   showLinks();
   selectTab("overview");
 }
@@ -634,15 +635,18 @@ $("proveForm").addEventListener("submit", (e) => {
       $("proofOut").hidden = false;
       $("copyProof").hidden = false;
       // A link for statements: the log stays out (this home serves it), so the link stays short.
-      const link = statement === undefined
+      // No link where /card is left out: it would lead to a page this home does not serve.
+      const link = statement === undefined || !$("openProof")
         ? ""
         : `${location.origin}/card#proof=${rc.base64urlEncode(new TextEncoder().encode(rc.canonicalString({ proof, statement })))}`;
       $("copyProofLink").hidden = !link;
       $("copyProofLink").dataset.link = link;
-      $("openProof").hidden = !link;
-      $("openProof").href = link || "/card";
+      if ($("openProof")) {
+        $("openProof").hidden = !link;
+        $("openProof").href = link || "/card";
+      }
       $("proofLinkNote").hidden = !link;
-      status(st, "ok", statement === undefined
+      status(st, "ok", !link
         ? "Signed. Send the proof and your log to the recipient; it verifies both itself."
         : "Signed. Send it, or share the link: anyone can check the statement on the card page.");
     } catch (err) {

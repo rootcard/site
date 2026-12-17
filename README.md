@@ -33,7 +33,7 @@ unchanged, integrity checked against the registry). The server never sees a pass
 | `/developers` | Integration guide and this home's API |
 | `/.well-known/rootcard` | The host pointer ([HST-23]) naming this origin as the base URL, so clients can be given the bare domain |
 | `/.well-known/rootcard-link` | With `operator_account` in `home.toml`: the operator's link token ([LNK-5]), with open CORS, so the operator's identity can list this home's domain as its website (service `web`) |
-| `/policy` | Operator (`Hexagon#DNTT`), the live host key from `/v0/host`, what is stored and for how long, how to leave |
+| `/policy` | Operator (`operator` in `home.toml`), the live host key from `/v0/host`, what is stored and for how long, how to leave |
 
 Every page is served with a strict CSP (`script-src 'self'`, no inline script or style, nothing third-party unless
 `ROOTCARD_SITE_WEBPULSE_ID` turns on the WebPulse tracker, which `/create` and `/account` never load), `nosniff`,
@@ -75,6 +75,31 @@ how to leave it, which holds for any home running this software unchanged; if yo
 update `policy.html` (in your overlay) to match. Before opening a home to the public, publish contact details in the
 operator identity's public profile and keep the host key with the database backups. The binary serves the host at the
 root of its origin and answers the host pointer `/.well-known/rootcard` ([HST-23]) itself.
+
+### Step by step
+
+1. **DNS and TLS.** Point the home's domain at the server, and put a TLS-terminating reverse proxy (Caddy, nginx) in
+   front of the binary. The base URL is the origin the pages are served from (`https://id.example.com`).
+2. **`home.toml`.** Set `name`, `url`, `realm` and `source`. `operator` must be a handle, and yours does not exist yet:
+   put a placeholder (`Operator#0000`) for the first build.
+3. **Build and start.** With Docker (the data, the database and the host key, are in `/data`; publish the port to the
+   reverse proxy only, see `ROOTCARD_SITE_TRUST_PROXY` below):
+
+   ```bash
+   docker build -t my-home --build-arg ROOTCARD_HOME=home.toml .
+   docker run -d --name my-home -p 127.0.0.1:8080:8080 -v my-home-data:/data my-home
+   ```
+
+   Without Docker: `cargo build --release`, then run `target/release/rootcard-site` with `ROOTCARD_SITE_TRUST_PROXY`
+   set and `ROOTCARD_SITE_DB` and `ROOTCARD_SITE_KEY_FILE` on a disk you back up.
+4. **The operator identity.** Create your own identity on the new home (`/create`), then set `operator` to its handle
+   and, optionally, `operator_account` to its account id. Rebuild and restart: the data stays in `/data`. Publish your
+   contact details in that identity's public profile.
+5. **Your own look.** Replace `img/og.png` and the icons in your overlay (see above), and your terms in `policy.html`
+   if they differ.
+
+To try a build locally before DNS exists, override the base URL: `ROOTCARD_SITE_URLS=http://127.0.0.1:8080` (the pages
+sign with the origin they are served from, so open them at that address).
 
 ## Open, by invitation or closed
 
@@ -126,8 +151,10 @@ ROOTCARD_SITE_REGISTRATION=closed ROOTCARD_SITE_PAGES=minimal rootcard-site
 ```
 
 The pages do this with markers that the server applies once at start: `<!--#if create-->…<!--#else-->…<!--#endif-->`
-keeps its first part when `/create` is served, `<!--#if !open-->` when registration is not open. A flag is a page name or
-a registration mode, markers do not nest, and build.rs fails on a malformed one or an unknown flag. Use them in your
+keeps its first part when `/create` is served, `<!--#if !open-->` when registration is not open, and
+`<!--#if !create&account-->` when `/create` is left out and `/account` is served (all terms joined by `&` must hold). A
+flag is a page name, a registration mode or a feature, markers do not nest, and build.rs fails on a malformed one or an
+unknown flag. A test leaves out each page in turn and fails if any served page still links to it. Use them in your
 overlay's pages too.
 
 ## Layout

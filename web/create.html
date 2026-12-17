@@ -84,12 +84,13 @@
         <span class="badge ok"><span class="dot"></span>Registered and verified</span>
         <h2 id="s3h">Welcome, <span id="doneHandle"></span></h2>
         <p class="muted">Your identity is live with {{home.name}} as its home. Its log was fetched back and verified in
-          this browser. Download the account file too: with it and the recovery card you can move everything to another
-          home at any time.</p>
+          this browser. Download the account file too, and again after each change (a password, your profile or your data):
+          with the newest file and the recovery card you can move everything to another home. The file opens with the
+          passwords it was saved with, or with the recovery card.</p>
         <div class="btn-row">
-          <a class="btn btn-primary" id="signin" href="/account">Sign in</a>
+          <!--#if account--><a class="btn btn-primary" id="signin" href="/account">Sign in</a><!--#endif-->
           <button class="btn" type="button" id="saveAccount">Download account file</button>
-          <a class="btn btn-ghost" id="viewCard" href="/card">View public card</a>
+          <!--#if card--><a class="btn btn-ghost" id="viewCard" href="/card">View public card</a><!--#endif-->
         </div>
       </section>
     </div>

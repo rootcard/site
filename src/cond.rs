@@ -1,4 +1,5 @@
-//! Conditional parts of the pages: `<!--#if FLAG-->…<!--#else-->…<!--#endif-->`, `FLAG` or `!FLAG`.
+//! Conditional parts of the pages: `<!--#if FLAG-->…<!--#else-->…<!--#endif-->`, `FLAG` or `!FLAG`, or several joined
+//! by `&` (all must hold: `<!--#if !create&account-->`), since markers do not nest.
 //!
 //! The pages are embedded at build time, but which pages a home serves and whether it takes registrations are chosen
 //! when the server starts (`ROOTCARD_SITE_PAGES`, `ROOTCARD_SITE_REGISTRATION`). The server applies these markers once
@@ -55,12 +56,14 @@ fn next_block(text: &str, from: usize) -> Result<Option<Block<'_>>, String> {
         Some(_) => return Err(format!("<!--#if {flag}--> with two <!--#else-->")),
         None => (body, ""),
     };
-    let name = flag.strip_prefix('!').unwrap_or(flag);
-    if name.is_empty()
-        || !name
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
-    {
+    let bad = |term: &str| {
+        let name = term.strip_prefix('!').unwrap_or(term);
+        name.is_empty()
+            || !name
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
+    };
+    if flag.split('&').any(bad) {
         return Err(format!(
             "<!--#if {flag}-->: a flag is a page name, a registration mode or a feature"
         ));
@@ -79,7 +82,7 @@ pub fn flags(text: &str) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     let mut at = 0;
     while let Some(b) = next_block(text, at)? {
-        out.push(b.flag.trim_start_matches('!').to_string());
+        out.extend(b.flag.split('&').map(|t| t.trim_start_matches('!').to_string()));
         at = b.end;
     }
     Ok(out)
@@ -91,13 +94,28 @@ pub fn apply(text: &str, on: &dyn Fn(&str) -> bool) -> Result<String, String> {
     let mut at = 0;
     while let Some(b) = next_block(text, at)? {
         out.push_str(&text[at..b.start]);
-        let set = match b.flag.strip_prefix('!') {
+        let set = b.flag.split('&').all(|t| match t.strip_prefix('!') {
             Some(f) => !on(f),
-            None => on(b.flag),
-        };
+            None => on(t),
+        });
         out.push_str(if set { b.then } else { b.otherwise });
         at = b.end;
     }
     out.push_str(&text[at..]);
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn conjunctions() {
+        let on = |f: &str| ["account", "open"].contains(&f);
+        let text = "<!--#if !create&account-->A<!--#else-->B<!--#endif--><!--#if open&create-->C<!--#endif-->";
+        assert_eq!(apply(text, &on).as_deref(), Ok("A"));
+        assert_eq!(flags(text).expect("flags"), ["create", "account", "open", "create"]);
+        assert!(flags("<!--#if a&-->x<!--#endif-->").is_err());
+        assert!(flags("<!--#if a&B-->x<!--#endif-->").is_err());
+    }
 }

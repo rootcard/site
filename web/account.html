@@ -43,11 +43,13 @@
       <aside class="panel">
         <h3>Forgot your password?</h3>
         <p class="muted">Nobody can reset it for you, {{home.name}} included: there is no e-mail reset to hijack. Reset it
-          yourself with your recovery card in the <a href="/keytool">key tool</a>. Your id, your handle and your data
+          yourself with your recovery card in the <!--#if keytool--><a href="/keytool">key tool</a><!--#else-->key tool<!--#endif-->. Your id, your handle and your data
           stay.</p>
         <h3>Home somewhere else?</h3>
-        <p class="muted">You sign in only at your identity's home. If your home is another server, sign in there; if you
-          want {{home.name}} as your home, move with the key tool.</p>
+        <p class="muted">You sign in only at your identity's home. If your home is another server, sign in there.<!--#if open--> If
+          you want {{home.name}} as your home, move here with the key tool.<!--#endif--><!--#if invite--> Moving here
+          needs an invitation, which the key tool cannot send: ask the operator.<!--#endif--><!--#if closed--> {{home.name}} takes
+          no identities moving in.<!--#endif--></p>
       </aside>
     </div>
   </div>
@@ -75,9 +77,11 @@
           <hr>
           <div class="btn-row">
             <button class="btn btn-primary" type="button" id="export">Download account file</button>
-            <a class="btn" id="publicLink" href="/card">View public card</a>
+            <!--#if card--><a class="btn" id="publicLink" href="/card">View public card</a><!--#endif-->
             <button class="btn btn-danger" type="button" id="signout">Sign out</button>
           </div>
+          <p class="hint">The account file is a snapshot: download it again after each change. It opens with the
+            passwords it was saved with, or with the recovery card.</p>
           <div class="status" id="overviewStatus" aria-live="polite"></div>
         </section>
 
@@ -114,7 +118,7 @@
             sees them, and copies cannot be taken back.</p></div>
           <p class="muted">A link says that an account elsewhere, such as a GitHub account or a domain, is yours. It
             counts once that account carries your token, in a place only you can write. Anyone can then check it
-            themselves, from their own browser, on your <a id="linksCard" href="/card">public card</a>.</p>
+            themselves, from their own browser<!--#if card-->, on your <a id="linksCard" href="/card">public card</a><!--#endif-->.</p>
           <div class="field">
             <label>Your link token</label>
             <div class="token"><code id="token"></code><button class="btn btn-sm" type="button" id="copyToken">Copy</button></div>
@@ -198,7 +202,7 @@
           <div class="btn-row"><button class="btn btn-primary" type="submit">Sign proof</button>
             <button class="btn" type="button" id="copyProof" hidden>Copy</button>
             <button class="btn" type="button" id="copyProofLink" hidden>Copy link</button>
-            <a class="btn btn-ghost" id="openProof" href="/card" target="_blank" rel="noopener" hidden>Check it on the card page</a></div>
+            <!--#if card--><a class="btn btn-ghost" id="openProof" href="/card" target="_blank" rel="noopener" hidden>Check it on the card page</a><!--#endif--></div>
           <div class="status" id="proveStatus" aria-live="polite"></div>
           <pre id="proofOut" hidden></pre>
           <p class="hint" id="proofLinkNote" hidden>The link carries the proof and the statement in its <code>#</code>
@@ -216,7 +220,8 @@
             <li>Move to another home, or restore after losing this one</li>
             <li>Rotate the recovery key, or retire the identity</li>
           </ul>
-          <a class="btn btn-primary" href="/keytool">Get the key tool</a>
+          <!--#if keytool--><a class="btn btn-primary" href="/keytool">Get the key tool</a><!--#else--><p class="muted">The key tool is
+            <code>keytool.html</code> in the <code>rootcard</code> npm package.</p><!--#endif-->
         </section>
       </div>
 

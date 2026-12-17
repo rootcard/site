@@ -285,6 +285,35 @@ mod tests {
     }
 
     #[test]
+    fn no_link_to_a_page_left_out() {
+        // Leave out each page in turn, in every registration mode: no served page links to it (README "Fewer pages").
+        let mut found = std::collections::BTreeSet::new();
+        for gone in choosable() {
+            let chosen: Vec<String> = choosable()
+                .into_iter()
+                .filter(|p| *p != gone)
+                .map(str::to_string)
+                .collect();
+            for mode in [Mode::Open, Mode::Invite, Mode::Closed] {
+                let site = Site::new(&chosen, mode, crate::HOME_URL, None).expect("site");
+                for a in &site.assets {
+                    if !a.path.ends_with(".html") || a.path.starts_with("/vendor/") {
+                        continue;
+                    }
+                    let text = std::str::from_utf8(a.body).expect("utf-8");
+                    for quote in ['"', '?', '#'] {
+                        let link = format!("href=\"/{gone}{quote}");
+                        if text.contains(&link) {
+                            found.insert(format!("{} links to /{gone}", a.path));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(found.is_empty(), "links to pages left out: {found:#?}");
+    }
+
+    #[test]
     fn invite_site() {
         let site = Site::new(&select(None).expect("all"), Mode::Invite, crate::HOME_URL, None).expect("site");
         assert!(page(&site, "/create.html").contains("id=\"invite\""));
