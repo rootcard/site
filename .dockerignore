@@ -2,3 +2,6 @@ target
 *.db*
 host.key
 .git
+invites.txt
+*.key
+node_modules

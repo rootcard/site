@@ -17,7 +17,7 @@ const CHALLENGE_GRACE: i64 = 60;
 
 const SCHEMA: &str = "
 PRAGMA journal_mode = WAL;
-PRAGMA synchronous = NORMAL;
+PRAGMA synchronous = FULL;
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS identities (
   account     TEXT PRIMARY KEY,
@@ -64,7 +64,17 @@ fn err(e: impl std::fmt::Display) -> StoreError {
 
 impl Db {
     /// Open (or create) the database file.
+    /// A new file is created with mode 0600 first: SQLite gives the `-wal` and `-shm` files the database file's mode,
+    /// so none of them is readable by other users whatever the umask.
     pub fn open(path: &Path) -> Result<Db, StoreError> {
+        let mut o = std::fs::OpenOptions::new();
+        o.write(true).create(true).truncate(false);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            o.mode(0o600);
+        }
+        o.open(path).map_err(err)?;
         Db::from_connection(Connection::open(path).map_err(err)?)
     }
 
@@ -423,6 +433,24 @@ mod tests {
             vault: None,
             public: None,
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn files_are_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("rootcard-site-db-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("dir");
+        let path = dir.join("site.db");
+        let db = Db::open(&path).expect("open");
+        db.sweep(0).expect("write");
+        for name in ["site.db", "site.db-wal", "site.db-shm"] {
+            let mode = std::fs::metadata(dir.join(name)).expect(name).permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600, "{name}");
+        }
+        drop(db);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

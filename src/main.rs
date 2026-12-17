@@ -685,7 +685,15 @@ fn invite_check(app: &App, peer: SocketAddr, method: &Method, headers: &HeaderMa
 }
 
 /// An answer of `rootcard_host` as an axum response, with the API's own CSP.
-fn host_response(out: HostResponse) -> Response {
+/// A storage failure (`500`) is answered as `{"error":"storage"}` only: `rootcard_host` puts the store's message in the
+/// answer, and that text (SQLite errors, paths) stays in the log.
+fn host_response(mut out: HostResponse) -> Response {
+    if out.status == 500 {
+        if let Some(b) = &out.body {
+            eprintln!("storage error: {}", String::from_utf8_lossy(b));
+        }
+        out.body = Some(br#"{"error":"storage"}"#.to_vec());
+    }
     let has_body = out.body.is_some();
     let mut r = Response::new(Body::from(out.body.unwrap_or_default()));
     *r.status_mut() = StatusCode::from_u16(out.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
@@ -802,11 +810,15 @@ async fn site(app: &Arc<App>, method: &Method, path: &str, query: Option<&str>, 
         }
         return r;
     }
-    let download = path == "/download/rootcard-keytool.html";
+    // A home that leaves the `keytool` page out offers the file at neither address.
+    let keytool = app.site.pages.iter().any(|p| p == "keytool");
+    let download = path == "/download/rootcard-keytool.html" && keytool;
     let lookup = if download {
         app.site.find("/vendor/rootcard/keytool.html")
     } else {
-        app.site.asset_for(path)
+        app.site
+            .asset_for(path)
+            .filter(|a| keytool || a.path != "/vendor/rootcard/keytool.html")
     };
     let (status, asset) = match lookup {
         // The not-found page is never found at an address of its own.
@@ -1045,6 +1057,28 @@ mod tests {
         for page in LINK_PAGES {
             assert!(full().find(page).is_some(), "{page}");
         }
+    }
+
+    #[test]
+    fn storage_errors_are_not_shown() {
+        let out = HostResponse {
+            status: 500,
+            body: Some(br#"{"error":"storage","message":"disk I/O error at /data/site.db"}"#.to_vec()),
+            headers: Vec::new(),
+        };
+        let r = host_response(out);
+        assert_eq!(r.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        let body = body_bytes(r);
+        assert_eq!(body, br#"{"error":"storage"}"#);
+    }
+
+    fn body_bytes(r: Response) -> Vec<u8> {
+        tokio::runtime::Builder::new_current_thread()
+            .build()
+            .expect("runtime")
+            .block_on(axum::body::to_bytes(r.into_body(), 1 << 16))
+            .expect("body")
+            .to_vec()
     }
 
     #[test]

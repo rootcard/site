@@ -93,16 +93,24 @@ Tick a box when the fix is merged. Line numbers refer to `0da7ed7`.
 ## Phase 4: low
 
 Server and build:
-- [ ] Storage error text reaches clients (`host_response`, `src/main.rs:566`): return `{"error":"storage"}`, log the detail.
-- [ ] A poisoned limiter mutex disables all limits (`src/limits.rs:108-110`): use `unwrap_or_else(|e| e.into_inner())`.
-- [ ] The database and WAL files are created with the umask (`src/store.rs:67-69`): create with 0600. Consider
-  `synchronous = FULL` (`store.rs:20`).
-- [ ] The invite compare returns early on length (`src/registration.rs:55-57`): compare SHA-256 digests.
-- [ ] Overlay pages in subdirectories are dropped from the sitemap (`src/pages.rs:176-188`); `foo/index.html` canonical
-  `/foo` is a 404.
-- [ ] With `keytool` left out, `/download/rootcard-keytool.html` is still served (`src/main.rs:683-686`).
-- [ ] `.dockerignore` does not exclude `invites.txt`; base images pinned by tag, not digest; CI toolchain follows
-  `stable`; `actions/checkout` without `persist-credentials: false`.
+- [x] Storage error text reaches clients (`host_response`, `src/main.rs:566`): return `{"error":"storage"}`, log the detail.
+  Done: a `500` answers `{"error":"storage"}` only and the host's message goes to the log (test
+  `storage_errors_are_not_shown`). `rootcard-host` itself still puts the message in its answer; worth fixing there.
+- [x] A poisoned limiter mutex disables all limits (`src/limits.rs:108-110`): use `unwrap_or_else(|e| e.into_inner())`.
+  Done in `check`, `failed` and `sweep`.
+- [x] The database and WAL files are created with the umask (`src/store.rs:67-69`): create with 0600. Consider
+  `synchronous = FULL` (`store.rs:20`). Done: `Db::open` creates the file 0600 first and SQLite gives `-wal` and
+  `-shm` the same mode (test `files_are_private`); `synchronous = FULL`.
+- [x] The invite compare returns early on length (`src/registration.rs:55-57`): compare SHA-256 digests. Done.
+- [x] Overlay pages in subdirectories are dropped from the sitemap (`src/pages.rs:176-188`); `foo/index.html` canonical
+  `/foo` is a 404. Done: subdirectory pages stay in the sitemap (test), `/foo` serves `foo/index.html` and
+  `/foo/index` redirects to `/foo`.
+- [x] With `keytool` left out, `/download/rootcard-keytool.html` is still served (`src/main.rs:683-686`). Done, and
+  `/vendor/rootcard/keytool.html` is not served then either.
+- [x] `.dockerignore` does not exclude `invites.txt`; base images pinned by tag, not digest; CI toolchain follows
+  `stable`; `actions/checkout` without `persist-credentials: false`. Done: `.dockerignore` also drops `*.key`;
+  both base images by digest; CI on Rust 1.95 (as the Dockerfile and `rust-version`); checkout v7.0.1 without
+  persisted credentials.
 
 Browser:
 - [ ] Secrets cloned into the worker are never wiped (`account.js:69`, `:588`, `worker.js:296-302`).
