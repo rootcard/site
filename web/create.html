@@ -60,19 +60,20 @@
         <div class="notice warn"><p><b>This is the only copy.</b> The recovery card resets a forgotten password and
           moves your identity. Nobody can recover your identity without it, not even {{home.name}}. Anyone who has it
           controls your identity: keep it offline and private.</p></div>
-        <p></p>
+        <div class="gap"></div>
         <pre class="recovery-text" id="cardText"></pre>
-        <p></p>
+        <div class="gap"></div>
         <div class="btn-row">
           <button class="btn" type="button" id="saveCard">Download recovery card file</button>
           <button class="btn" type="button" id="printCard">Print recovery card</button>
+          <button class="btn" type="button" id="printedCard" hidden>The card printed</button>
         </div>
         <p class="hint">The recovery card file (<code>.card.json</code>) opens in the key tool. Store it offline, for example on a
           USB stick, or print it and keep the paper in a drawer.</p>
         <hr>
         <label class="check"><input type="checkbox" id="saved"> I have saved my recovery card somewhere safe and
           offline, and I understand that without it a forgotten password cannot be reset.</label>
-        <p></p>
+        <div class="gap"></div>
         <div class="btn-row">
           <button class="btn btn-primary btn-lg" type="button" id="activate" disabled>Activate my ID card</button>
           <button class="btn btn-ghost" type="button" id="restart">Start over</button>

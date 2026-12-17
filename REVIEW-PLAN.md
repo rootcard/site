@@ -113,31 +113,34 @@ Server and build:
   persisted credentials.
 
 Browser:
-- [ ] Secrets cloned into the worker are never wiped (`account.js:69`, `:588`, `worker.js:296-302`).
-- [ ] An auto-filled challenge stays and marks a later valid proof invalid (`card.js:530-536`).
-- [ ] A proof sent with another identity's log is stamped on that identity's card (`card.js:169-191`).
-- [ ] "Print" counts as saved even if cancelled (`create.js:169-173`).
-- [ ] Link check results are cached by link, not account (`account.js:326`, `:376-378`).
-- [ ] "Check all links" swallows non-`RootcardError` errors (`card.js:289-306`).
-- [ ] `tilt()` adds listeners on every `show()` (`account.js:198`).
+- [x] Secrets cloned into the worker are never wiped (`account.js:69`, `:588`, `worker.js:296-302`). Done: the worker
+  overwrites every byte array of its copies of the arguments and the result once the answer is posted.
+- [x] An auto-filled challenge stays and marks a later valid proof invalid (`card.js:530-536`).
+- [x] A proof sent with another identity's log is stamped on that identity's card (`card.js:169-191`).
+- [x] "Print" counts as saved even if cancelled (`create.js:169-173`). Done: after printing the user confirms with
+  "The card printed", since a browser does not say whether printing was cancelled.
+- [x] Link check results are cached by link, not account (`account.js:326`, `:376-378`).
+- [x] "Check all links" swallows non-`RootcardError` errors (`card.js:289-306`).
+- [x] `tilt()` adds listeners on every `show()` (`account.js:198`).
 
 Accessibility:
-- [ ] Focus is lost on step changes and sign-in/out (`create.js:67-77`, `account.js:113`, `:156`).
-- [ ] `<label>` without a control (`account.html:119`).
-- [ ] Tabs lack `aria-controls` / `role="tabpanel"` (`account.html:63-69`).
-- [ ] `aria-label` on a plain `<div>` (`index.html:33`).
-- [ ] `<h4>` in the footer skips levels.
-- [ ] Empty `<p>` spacers.
+- [x] Focus is lost on step changes and sign-in/out (`create.js:67-77`, `account.js:113`, `:156`).
+- [x] `<label>` without a control (`account.html:119`).
+- [x] Tabs lack `aria-controls` / `role="tabpanel"` (`account.html:63-69`).
+- [x] `aria-label` on a plain `<div>` (`index.html:33`).
+- [x] `<h4>` in the footer skips levels.
+- [x] Empty `<p>` spacers.
 
 Text:
-- [ ] The README route table lacks `POST /invite`, `/stats.json`, `/sitemap.xml`, `/download/…`; `Hexagon#DNTT` is
+- [x] The README route table lacks `POST /invite`, `/stats.json`, `/sitemap.xml`, `/download/…`; `Hexagon#DNTT` is
   hardcoded at README:36 (the handle is fixed since; the routes are still open).
-- [ ] Overclaims: "no server can … lock you out" (`index.html:5`); "Closing the tab signs you out" (`account.html:59`;
+- [x] Overclaims: "no server can … lock you out" (`index.html:5`, now "no server can steal or reset", which a server
+  serving the page's script could break; reworded to "no server stores or can reset"); "Closing the tab signs you out" (`account.html:59`;
   the server session lives up to 24 h).
-- [ ] `policy.html` "What is stored" omits the invites file.
-- [ ] "Run your own host" vs "home" (`developers.html:23`); "like on any home" → "as" (`developers.html:78`,
+- [x] `policy.html` "What is stored" omits the invites file.
+- [x] "Run your own host" vs "home" (`developers.html:23`); "like on any home" → "as" (`developers.html:78`,
   `policy.html:187-189`).
-- [ ] The `/card` description says "any rootcard ID card" but the body says identities homed here.
+- [x] The `/card` description says "any rootcard ID card" but the body says identities homed here.
 
 ## Checked and fine
 

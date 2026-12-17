@@ -111,6 +111,8 @@ $("signinForm").addEventListener("submit", (e) => {
       $("password").value = "";
       status($("signinStatus"), "", "");
       show();
+      $("hello").tabIndex = -1;
+      $("hello").focus();
     } catch (err) {
       const wrong = ["bad_signature", "unauthorized", "unlock_failed"].includes(err?.code);
       status($("signinStatus"), "error", wrong ? "Wrong password, or the handle belongs to someone else." : explain(err));
@@ -155,6 +157,7 @@ async function signOut() {
     } catch {}
   }
   showSignedOut();
+  $("handle").focus();
 }
 
 // The unlocked vault cannot survive the page; end the session with it. The page may be kept in the back/forward cache
@@ -323,8 +326,9 @@ $("profileForm").addEventListener("submit", (e) => {
 
 /** The application namespace this site writes under ([DAT-7]); links themselves are a `user.` key. */
 const APP = "site";
-const linkKey = (link) => rc.canonicalString(link);
-const linkOutcomes = new Map(); // canonical link → the last check in this browser
+// The token names the account, so a result holds only for the identity it was checked for.
+const linkKey = (link) => `${S.state.account} ${rc.canonicalString(link)}`;
+const linkOutcomes = new Map(); // account and canonical link → the last check in this browser
 let pending = null; // { link, links }: checked, waiting for "Publish"
 
 /** parseLinks of the current profile, or [] with a note when the value as a whole cannot be read. */

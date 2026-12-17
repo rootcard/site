@@ -58,20 +58,21 @@
     <div class="wrap page-head">
       <span class="eyebrow">Your identity</span>
       <h1 id="hello">Your ID card</h1>
-      <p>Unlocked in this browser only. Closing the tab signs you out.</p>
+      <p>Unlocked in this browser only. Closing the tab ends the session here and asks the server to end it too; if that
+        request does not arrive, the server ends it after 24 hours unused.</p>
     </div>
     <div class="wrap app-grid">
       <div>
         <div class="tabs" role="tablist">
-          <button role="tab" aria-selected="true" data-tab="overview">Overview</button>
-          <button role="tab" aria-selected="false" data-tab="profile">Profile &amp; data</button>
-          <button role="tab" aria-selected="false" data-tab="links">Links</button>
-          <button role="tab" aria-selected="false" data-tab="password">Password</button>
-          <button role="tab" aria-selected="false" data-tab="prove">Prove</button>
-          <button role="tab" aria-selected="false" data-tab="recovery">Recovery</button>
+          <button role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-tab="overview">Overview</button>
+          <button role="tab" id="tab-profile" aria-controls="profileForm" aria-selected="false" data-tab="profile">Profile &amp; data</button>
+          <button role="tab" id="tab-links" aria-controls="linksForm" aria-selected="false" data-tab="links">Links</button>
+          <button role="tab" id="tab-password" aria-controls="passwordForm" aria-selected="false" data-tab="password">Password</button>
+          <button role="tab" id="tab-prove" aria-controls="proveForm" aria-selected="false" data-tab="prove">Prove</button>
+          <button role="tab" id="tab-recovery" aria-controls="panel-recovery" aria-selected="false" data-tab="recovery">Recovery</button>
         </div>
 
-        <section class="panel" data-panel="overview">
+        <section class="panel" data-panel="overview" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
           <h2>Overview</h2>
           <dl class="kv" id="facts"></dl>
           <hr>
@@ -85,11 +86,11 @@
           <div class="status" id="overviewStatus" aria-live="polite"></div>
         </section>
 
-        <form class="panel" data-panel="profile" hidden id="profileForm" novalidate>
+        <form class="panel" data-panel="profile" role="tabpanel" aria-labelledby="tab-profile" hidden id="profileForm" novalidate>
           <h2>Public profile</h2>
           <div class="notice warn"><p>Your public profile is shared with every host and service that looks you up.
             Once copied it cannot be taken back.</p></div>
-          <p></p>
+          <div class="gap"></div>
           <div class="field">
             <label for="pName">Display name <span class="hint">user.name</span></label>
             <input id="pName" type="text" maxlength="64">
@@ -112,7 +113,7 @@
           <div class="status" id="profileStatus" aria-live="polite"></div>
         </form>
 
-        <form class="panel" data-panel="links" hidden id="linksForm" novalidate>
+        <form class="panel" data-panel="links" role="tabpanel" aria-labelledby="tab-links" hidden id="linksForm" novalidate>
           <h2>Linked accounts</h2>
           <div class="notice warn"><p>Links are part of your public profile: every host and service that looks you up
             sees them, and copies cannot be taken back.</p></div>
@@ -120,8 +121,8 @@
             counts once that account carries your token, in a place only you can write. Anyone can then check it
             themselves, from their own browser<!--#if card-->, on your <a id="linksCard" href="/card">public card</a><!--#endif-->.</p>
           <div class="field">
-            <label>Your link token</label>
-            <div class="token"><code id="token"></code><button class="btn btn-sm" type="button" id="copyToken">Copy</button></div>
+            <span class="label" id="tokenLabel">Your link token</span>
+            <div class="token"><code id="token" aria-labelledby="tokenLabel"></code><button class="btn btn-sm" type="button" id="copyToken">Copy</button></div>
             <span class="hint">The same for every account you link. It names only your account id, so it stays valid
               after password changes, resets, moves and recovery key rotations.</span>
           </div>
@@ -154,7 +155,7 @@
             <span class="hint" id="lValueHint"></span>
           </div>
           <div class="notice"><p id="lWhere"></p></div>
-          <p></p>
+          <div class="gap"></div>
           <div class="btn-row"><button class="btn btn-primary" type="submit">Check and add</button></div>
           <div class="status" id="linksStatus" aria-live="polite"></div>
           <div class="btn-row" id="lConfirm" hidden>
@@ -163,7 +164,7 @@
           </div>
         </form>
 
-        <form class="panel" data-panel="password" hidden id="passwordForm" novalidate>
+        <form class="panel" data-panel="password" role="tabpanel" aria-labelledby="tab-password" hidden id="passwordForm" novalidate>
           <h2>Change password</h2>
           <p class="muted">The new password replaces the one you signed in with. The change is signed with the old
             password, so {{home.name}} can check it without ever seeing either.</p>
@@ -178,12 +179,12 @@
           </div>
           <div class="notice"><p>A password change stops the old password at once. After a suspected leak, reset with
             the recovery card in the key tool instead: that also ends every copy of the old vault.</p></div>
-          <p></p>
+          <div class="gap"></div>
           <div class="btn-row"><button class="btn btn-primary" type="submit">Change password</button></div>
           <div class="status" id="passwordStatus" aria-live="polite"></div>
         </form>
 
-        <form class="panel" data-panel="prove" hidden id="proveForm" novalidate>
+        <form class="panel" data-panel="prove" role="tabpanel" aria-labelledby="tab-prove" hidden id="proveForm" novalidate>
           <h2>Prove who you are</h2>
           <p class="muted">A service that wants to know "is this really you, now?" gives you a challenge and names
             itself as the recipient. The proof is valid only for that recipient and only while this instance is
@@ -210,7 +211,7 @@
             this home and stamped on your ID card. Publish it only for a statement you want anyone to see.</p>
         </form>
 
-        <section class="panel" data-panel="recovery" hidden>
+        <section class="panel" data-panel="recovery" id="panel-recovery" role="tabpanel" aria-labelledby="tab-recovery" hidden>
           <h2>Recovery and moving</h2>
           <p class="muted">These change who can access your identity or where it lives, so they need the recovery card.
             The recovery card is never typed into this site: use the key tool, a page you open from your own disk.</p>

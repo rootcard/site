@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>{{home.name}} — <!--#if open-->a public home<!--#else-->a home<!--#endif--> for rootcard identities</title>
-<meta name="description" content="{{home.name}} is <!--#if open-->a free public home<!--#else-->a home<!--#endif--> for rootcard, the open standard for logins you own: a username and password no server can steal or reset, on an identity you can move to another home.">
+<meta name="description" content="{{home.name}} is <!--#if open-->a free public home<!--#else-->a home<!--#endif--> for rootcard, the open standard for logins you own: a username and password that no server stores or can reset, on an identity you can move to another home.">
 <!--#include head-->
 {{home.jsonld}}
 </head>
@@ -30,7 +30,7 @@
         <span>Leave for another home at any time</span>
       </div>
     </div>
-    <div class="hero-visual" aria-label="Example rootcard ID card and recovery card">
+    <div class="hero-visual" role="img" aria-label="Example rootcard ID card and recovery card">
       <div class="glow"></div>
       <div id="heroBack" class="idcard back-card"></div>
       <div id="heroFront" class="idcard front"></div>

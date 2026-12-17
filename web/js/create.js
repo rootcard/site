@@ -75,6 +75,12 @@ function step(n) {
   $("step2").hidden = n !== 2;
   $("step3").hidden = n !== 3;
   $("wizard").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  // Move focus to the new step's heading, so keyboard and screen reader users are not left on a hidden button.
+  const h = document.querySelector(`#step${n} h2`);
+  if (h) {
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  }
 }
 
 $("username").addEventListener("input", () => {
@@ -136,6 +142,7 @@ $("step1").addEventListener("submit", (e) => {
       reg = { ...p, text: await rc.cardText(p.card) };
       built = null;
       cardSaved = false;
+      $("printedCard").hidden = true;
       $("saved").checked = false;
       $("activate").disabled = true;
       $("cardText").textContent = reg.text;
@@ -169,9 +176,14 @@ $("saveCard").addEventListener("click", () => {
   cardSaved = true;
   updateActivate();
 });
+// A browser does not tell the page whether printing was cancelled, so the user confirms that the card came out.
 $("printCard").addEventListener("click", () => {
   window.print();
+  $("printedCard").hidden = false;
+});
+$("printedCard").addEventListener("click", () => {
   cardSaved = true;
+  $("printedCard").hidden = true;
   updateActivate();
 });
 /** Take the recovery card off the page, so that printing the page later cannot print the secret. */
