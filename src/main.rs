@@ -50,6 +50,13 @@ type SiteHost = Host<Db, Db, Db>;
 const HOME_URL: &str = env!("ROOTCARD_HOME_URL");
 const HOME_REALM: &str = env!("ROOTCARD_HOME_REALM");
 
+/// Requests to the host protocol that are read and handled at once. With bodies of at most `MAX_BODY` (6 MiB) this
+/// bounds what request bodies can hold in memory.
+const API_CONCURRENCY: usize = 32;
+
+/// How long a request body may take to arrive.
+const BODY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
+
 /// The path of the host pointer ([HST-23]), at the root of the origin.
 const WELL_KNOWN_PATH: &str = rootcard::WELL_KNOWN_PATH;
 
@@ -57,7 +64,10 @@ struct App {
     host: SiteHost,
     db: Db,
     limiter: Limiter,
-    trust_proxy: bool,
+    /// Which peers may name the client address in `X-Forwarded-For` (`ROOTCARD_SITE_TRUST_PROXY`).
+    trust_proxy: TrustProxy,
+    /// Requests to the host protocol that are read or handled at once; more are answered `503` ([`API_CONCURRENCY`]).
+    busy: Arc<tokio::sync::Semaphore>,
     https: bool,
     /// The number of identities homed here, for `/stats.json`: counted by the sweeper once a minute, so that the page
     /// cannot make anyone hold the database lock for a table scan.
@@ -307,7 +317,8 @@ async fn main() {
         host,
         db,
         limiter: Limiter::default(),
-        trust_proxy: env("ROOTCARD_SITE_TRUST_PROXY").is_some_and(|v| v == "1" || v == "true"),
+        trust_proxy: TrustProxy::parse(env("ROOTCARD_SITE_TRUST_PROXY").as_deref()).unwrap_or_else(|e| fail(e)),
+        busy: Arc::new(tokio::sync::Semaphore::new(API_CONCURRENCY)),
         https,
         cards: AtomicI64::new(-1),
         link_tokens,
@@ -389,19 +400,83 @@ fn is_proxy_address(ip: std::net::IpAddr) -> bool {
     }
 }
 
-fn client_address(app: &App, peer: SocketAddr, headers: &HeaderMap) -> String {
-    if app.trust_proxy && is_proxy_address(peer.ip()) {
-        // The reverse proxy appends the address it saw; the last entry is the only one it vouches for.
-        if let Some(last) = headers
-            .get("x-forwarded-for")
+/// Which connecting peers are trusted to name the client in `X-Forwarded-For` (`ROOTCARD_SITE_TRUST_PROXY`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum TrustProxy {
+    /// Unset: the peer address is the client.
+    Off,
+    /// `1` or `true`: any loopback, private or link-local peer ([`is_proxy_address`]). Under Docker with a published
+    /// port this includes the docker-proxy, so publish the port to the reverse proxy alone.
+    Private,
+    /// A list of addresses and networks (`172.17.0.1,10.0.0.0/8,::1`): only those.
+    List(Vec<(std::net::IpAddr, u8)>),
+}
+
+impl TrustProxy {
+    fn parse(v: Option<&str>) -> Result<TrustProxy, String> {
+        let bad = |e: &str| format!("ROOTCARD_SITE_TRUST_PROXY: {e:?} is not 1, an address or a network");
+        match v.map(str::trim) {
+            None | Some("") | Some("0") | Some("false") => Ok(TrustProxy::Off),
+            Some("1") | Some("true") => Ok(TrustProxy::Private),
+            Some(list) => list
+                .split(',')
+                .map(|e| {
+                    let e = e.trim();
+                    let (ip, bits) = e.split_once('/').unwrap_or((e, ""));
+                    let ip: std::net::IpAddr = ip.parse().map_err(|_| bad(e))?;
+                    let max = if ip.is_ipv4() { 32 } else { 128 };
+                    let bits = if bits.is_empty() {
+                        max
+                    } else {
+                        bits.parse().map_err(|_| bad(e))?
+                    };
+                    if bits > max {
+                        return Err(bad(e));
+                    }
+                    Ok((ip, bits))
+                })
+                .collect::<Result<_, _>>()
+                .map(TrustProxy::List),
+        }
+    }
+
+    fn trusts(&self, peer: std::net::IpAddr) -> bool {
+        let peer = match peer {
+            std::net::IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(peer, std::net::IpAddr::V4),
+            v4 => v4,
+        };
+        match self {
+            TrustProxy::Off => false,
+            TrustProxy::Private => is_proxy_address(peer),
+            TrustProxy::List(nets) => nets.iter().any(|&(net, bits)| match (net, peer) {
+                (std::net::IpAddr::V4(n), std::net::IpAddr::V4(p)) => {
+                    let mask = u32::MAX.checked_shl(32 - u32::from(bits)).unwrap_or(0);
+                    u32::from(n) & mask == u32::from(p) & mask
+                }
+                (std::net::IpAddr::V6(n), std::net::IpAddr::V6(p)) => {
+                    let mask = u128::MAX.checked_shl(128 - u32::from(bits)).unwrap_or(0);
+                    u128::from(n) & mask == u128::from(p) & mask
+                }
+                _ => false,
+            }),
+        }
+    }
+}
+
+/// The address rate limits count a request against. From a trusted proxy: the last `X-Forwarded-For` entry over all the
+/// header's lines, the only one the proxy vouches for, if it is an IP address. Otherwise, and for anything else in that
+/// place (junk, `[v6]:port`), the peer: an unparsed value would be a fresh limiter key per request.
+fn client_address(trust: &TrustProxy, peer: SocketAddr, headers: &HeaderMap) -> String {
+    if trust.trusts(peer.ip())
+        && let Some(ip) = headers
+            .get_all("x-forwarded-for")
+            .iter()
+            .next_back()
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.rsplit(',').next())
-        {
-            let ip = last.trim();
-            if !ip.is_empty() {
-                return ip.to_string();
-            }
-        }
+            .and_then(|v| v.trim().parse::<std::net::IpAddr>().ok())
+    {
+        return ip.to_string();
     }
     peer.ip().to_string()
 }
@@ -458,7 +533,7 @@ async fn api(app: &Arc<App>, peer: SocketAddr, req: axum::extract::Request) -> R
         .map(|p| p.as_str().to_string())
         .unwrap_or_else(|| path_only.clone());
     let headers = req.headers().clone();
-    let address = client_address(app, peer, &headers);
+    let address = client_address(&app.trust_proxy, peer, &headers);
     // The path relative to the API root, for the rate-limit classes (`/v0/id/register` → `/id/register`).
     let relative = path_only
         .splitn(3, '/')
@@ -473,16 +548,30 @@ async fn api(app: &Arc<App>, peer: SocketAddr, req: axum::extract::Request) -> R
         }
         return r;
     }
-    if headers
-        .get(header::CONTENT_LENGTH)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.parse::<usize>().ok())
-        .is_some_and(|n| n > MAX_BODY)
-    {
-        return json_error(413, "too_large");
-    }
-    let Ok(body) = to_bytes(req.into_body(), MAX_BODY).await else {
-        return json_error(413, "too_large");
+    // Bounded memory: at most API_CONCURRENCY requests are read and handled at once, each body is at most MAX_BODY and
+    // must arrive within BODY_TIMEOUT, and methods without a body in the protocol are not read at all.
+    let Ok(_permit) = app.busy.clone().try_acquire_owned() else {
+        let mut r = json_error(503, "busy");
+        r.headers_mut()
+            .insert(header::RETRY_AFTER, HeaderValue::from_static("1"));
+        return r;
+    };
+    let body: Vec<u8> = if matches!(method.as_str(), "GET" | "HEAD" | "OPTIONS") {
+        Vec::new()
+    } else {
+        if headers
+            .get(header::CONTENT_LENGTH)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse::<usize>().ok())
+            .is_some_and(|n| n > MAX_BODY)
+        {
+            return json_error(413, "too_large");
+        }
+        match tokio::time::timeout(BODY_TIMEOUT, to_bytes(req.into_body(), MAX_BODY)).await {
+            Ok(Ok(body)) => body.into(),
+            Ok(Err(_)) => return json_error(413, "too_large"),
+            Err(_) => return json_error(408, "timeout"),
+        }
     };
     let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok()).map(str::to_string);
     let peer_headers = match (
@@ -498,7 +587,7 @@ async fn api(app: &Arc<App>, peer: SocketAddr, req: axum::extract::Request) -> R
         path,
         bearer: header("authorization").and_then(|v| v.strip_prefix("Bearer ").map(str::to_string)),
         peer: peer_headers,
-        body: body.to_vec(),
+        body,
     };
     let gate = registration_gate(&host_req.method, &relative);
     let invite = header(registration::HEADER);
@@ -519,12 +608,9 @@ async fn api(app: &Arc<App>, peer: SocketAddr, req: axum::extract::Request) -> R
     };
     let out = match out {
         Ok(out) => out,
-        Err(code) => {
-            app.limiter.failed(&class, account, now());
-            return json_error(403, code);
-        }
+        Err(code) => return json_error(403, code),
     };
-    if !(200..300).contains(&out.status) {
+    if is_guess(&out) {
         app.limiter.failed(&class, account, now());
     }
     let mut r = host_response(out);
@@ -535,6 +621,20 @@ async fn api(app: &Arc<App>, peer: SocketAddr, req: axum::extract::Request) -> R
         r.headers_mut().insert(header::ACCESS_CONTROL_ALLOW_HEADERS, v);
     }
     r
+}
+
+/// Whether an answer is a failed guess of a password or a key: a signature that did not verify, which the host checks
+/// only after it has taken the request's challenge ([LGN-1], [FET-1]). Only these count against the identity's budget
+/// (HOST_PROTOCOL.md §6). Malformed requests, unknown or expired challenges and the like cost the sender nothing, so
+/// counting them would let anyone lock an identity out of signing in with a few requests (account ids are public).
+fn is_guess(out: &HostResponse) -> bool {
+    out.status == 400
+        && out
+            .body
+            .as_deref()
+            .and_then(|b| rootcard::json::parse_json(b).ok())
+            .and_then(|v| v.as_object()?.get("error")?.as_str().map(|e| e == "bad_signature"))
+            .unwrap_or(false)
 }
 
 /// Whether a request may make an identity homed here, so the registration mode decides it: `Some(None)` for a
@@ -563,7 +663,7 @@ fn invite_check(app: &App, peer: SocketAddr, method: &Method, headers: &HeaderMa
         r.headers_mut().insert(header::ALLOW, HeaderValue::from_static("POST"));
         return r;
     }
-    let address = client_address(app, peer, headers);
+    let address = client_address(&app.trust_proxy, peer, headers);
     if let Err(retry) = app.limiter.check(&INVITE, &address, None, now()) {
         let mut r = json_error(429, "rate_limited");
         if let Ok(v) = HeaderValue::from_str(&retry.to_string()) {
@@ -849,6 +949,92 @@ mod tests {
         for ip in ["203.0.113.7", "2001:db8::1", "::ffff:203.0.113.7"] {
             assert!(!is_proxy_address(ip.parse().expect("ip")), "{ip}");
         }
+    }
+
+    fn answer(status: u16, error: &str) -> HostResponse {
+        HostResponse {
+            status,
+            body: Some(format!("{{\"error\":\"{error}\"}}").into_bytes()),
+            headers: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn only_signatures_that_fail_are_guesses() {
+        // A failed lock proof or login signature, checked after the challenge was taken, is a guess.
+        assert!(is_guess(&answer(400, "bad_signature")));
+        // Requests that cost nothing are not: `{}` (the lock-out of REVIEW-PLAN.md 1), unknown challenges, unknown
+        // locks and accounts, rate limits.
+        for (status, code) in [
+            (400, "bad_field"),
+            (400, "bad_json"),
+            (400, "bad_locks"),
+            (401, "challenge_unknown"),
+            (401, "challenge_expired"),
+            (404, "unknown_account"),
+            (409, "stale_version"),
+        ] {
+            assert!(!is_guess(&answer(status, code)), "{code}");
+        }
+        let empty = HostResponse {
+            status: 400,
+            body: None,
+            headers: Vec::new(),
+        };
+        assert!(!is_guess(&empty));
+    }
+
+    #[test]
+    fn trusted_proxies() {
+        let ip = |s: &str| s.parse::<std::net::IpAddr>().expect("ip");
+        assert_eq!(TrustProxy::parse(None), Ok(TrustProxy::Off));
+        assert_eq!(TrustProxy::parse(Some("1")), Ok(TrustProxy::Private));
+        assert_eq!(TrustProxy::parse(Some("true")), Ok(TrustProxy::Private));
+        for bad in ["yes", "10.0.0.0/33", "::1/129", "10.0.0.1,", "nginx"] {
+            assert!(TrustProxy::parse(Some(bad)).is_err(), "{bad}");
+        }
+        let list = TrustProxy::parse(Some("127.0.0.1, 10.1.0.0/16,fd00::/8")).expect("list");
+        for yes in ["127.0.0.1", "10.1.2.3", "::ffff:10.1.200.1", "fd12::1"] {
+            assert!(list.trusts(ip(yes)), "{yes}");
+        }
+        for no in ["127.0.0.2", "10.2.0.1", "172.17.0.1", "fe80::1", "::1"] {
+            assert!(!list.trusts(ip(no)), "{no}");
+        }
+        assert!(TrustProxy::Private.trusts(ip("172.17.0.1")));
+        assert!(!TrustProxy::Off.trusts(ip("127.0.0.1")));
+        let all = TrustProxy::parse(Some("0.0.0.0/0")).expect("all");
+        assert!(all.trusts(ip("203.0.113.7")));
+    }
+
+    #[test]
+    fn forwarded_addresses() {
+        let proxy: SocketAddr = "127.0.0.1:5000".parse().expect("addr");
+        let direct: SocketAddr = "203.0.113.9:5000".parse().expect("addr");
+        let trust = TrustProxy::Private;
+        let with = |lines: &[&str]| {
+            let mut h = HeaderMap::new();
+            for l in lines {
+                h.append("x-forwarded-for", HeaderValue::from_str(l).expect("header"));
+            }
+            h
+        };
+        // The last entry of the last line: what the proxy appended.
+        assert_eq!(client_address(&trust, proxy, &with(&["1.1.1.1, 2.2.2.2"])), "2.2.2.2");
+        assert_eq!(
+            client_address(&trust, proxy, &with(&["9.9.9.9", "1.1.1.1, 3.3.3.3"])),
+            "3.3.3.3"
+        );
+        assert_eq!(client_address(&trust, proxy, &with(&["2001:db8::1"])), "2001:db8::1");
+        // Anything that is not an address falls back to the peer, so it cannot become a fresh limiter key.
+        for junk in ["", "junk", "[2001:db8::1]:443", "1.2.3.4:80", "1.1.1.1, nope"] {
+            assert_eq!(client_address(&trust, proxy, &with(&[junk])), "127.0.0.1", "{junk}");
+        }
+        // Not from a trusted peer: the header is ignored.
+        assert_eq!(client_address(&trust, direct, &with(&["1.1.1.1"])), "203.0.113.9");
+        assert_eq!(
+            client_address(&TrustProxy::Off, proxy, &with(&["1.1.1.1"])),
+            "127.0.0.1"
+        );
     }
 
     #[test]

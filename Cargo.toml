@@ -11,7 +11,7 @@ publish = false
 rootcard = { version = "=0.3.6", default-features = false }
 rootcard-host = "=0.3.6"
 axum = "0.8"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
 rusqlite = { version = "0.37", features = ["bundled"] }
 getrandom = "0.3"
 zeroize = "1"

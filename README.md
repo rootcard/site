@@ -170,7 +170,7 @@ ROOTCARD_SITE_URLS=http://127.0.0.1:8080 cargo run
 | `ROOTCARD_SITE_INVITES_FILE` | – | A file of invites, one per line, read at every check; `rootcard-site invite` adds to it (sets `invite`) |
 | `ROOTCARD_SITE_PAGES` | `all` | The pages served: `all`, `minimal`, names, `-name` ([fewer pages](#fewer-pages)) |
 | `ROOTCARD_SITE_WEBPULSE_ID` | off | WebPulse page view tracking: the client id (24 lowercase hex digits). Set, every page but `/create` and `/account` (where passwords and recovery keys are handled) loads `https://track.webpulseanalytics.com/client/<id>` and gets a CSP that allows that origin in `script-src` and `connect-src`; unset, neither is sent anywhere. A malformed id stops the server at start |
-| `ROOTCARD_SITE_TRUST_PROXY` | off (on in the `Dockerfile`) | Take the client address from the last `X-Forwarded-For` entry (for rate limits), when the connection comes from a loopback or private address (the reverse proxy) |
+| `ROOTCARD_SITE_TRUST_PROXY` | off (`1` in the `Dockerfile`) | Take the client address (for rate limits) from the last `X-Forwarded-For` entry when the connection comes from the reverse proxy: `1` trusts any loopback, private or link-local address; a list of addresses and networks (`172.17.0.1,10.0.0.0/8`) trusts only those. An entry that is not an IP address is ignored. Under Docker with a published port, `1` also trusts the docker-proxy: publish the port to the reverse proxy alone, or name the proxy's address |
 
 Production: run behind a TLS-terminating reverse proxy (Caddy, nginx) on the home's URL with
 `ROOTCARD_SITE_TRUST_PROXY=1`, or use the `Dockerfile` (data in `/data`).

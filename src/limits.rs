@@ -1,9 +1,10 @@
 //! Rate limits for the host endpoints, following rootcard's HOST_PROTOCOL.md §6. Fixed windows per network address and,
 //! where the protocol recommends it, per identity. In memory: the site runs as one process.
 //!
-//! Every request counts against its address. Only failed requests count against the identity they name: §6 asks hosts to
-//! count failed fetches (online password guesses) separately, and warns that limits per identity let an attacker delay
-//! the owner (AR8). Counting every request would let anyone lock an owner out of signing in with 30 `GET …/locks`.
+//! Every request counts against its address. Only failed guesses count against the identity they name (a signature
+//! that did not verify, `is_guess` in main.rs): §6 asks hosts to count failed fetches (online password guesses)
+//! separately, and warns that limits per identity let an attacker delay the owner (AR8). Counting every request, or
+//! every failed one, would let anyone lock an owner out of signing in with a few malformed requests.
 //!
 //! IPv6 addresses are limited per /64, the block one subscriber usually gets: per address, one subscriber would have
 //! 2^64 of them.
@@ -89,7 +90,7 @@ fn classify_path<'a>(method: &str, path: &'a str) -> (Class, Option<&'a str>) {
         }
         ("POST", ["session", "password"]) => (c("password", per(10, HOUR), None), None),
         (_, ["session", ..]) => (c("session", per(120, MINUTE), None), None),
-        ("OPTIONS", _) => (c("options", None, None), None),
+        ("OPTIONS", _) => (c("options", per(120, MINUTE), None), None),
         _ => (c("other", per(120, MINUTE), None), None),
     }
 }
@@ -170,6 +171,8 @@ mod tests {
         assert_eq!(classify("GET", &format!("/id/{}/locks", ACCT.to_lowercase())).1, None);
         assert_eq!(classify("GET", "/session/vault").0.name, "session");
         assert_eq!(classify("OPTIONS", "/id/register").0.name, "options");
+        // Preflights are cheap, but not free: limited per address like other reads.
+        assert!(classify("OPTIONS", "/id/register").0.address.is_some());
     }
 
     #[test]

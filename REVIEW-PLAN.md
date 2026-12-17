@@ -12,22 +12,32 @@ Tick a box when the fix is merged. Line numbers refer to `0da7ed7`.
 
 ## Phase 1: server (security)
 
-- [ ] **1. Anyone can lock an identity out of signing in.** `src/main.rs:505-507` calls `limiter.failed()` for every
+- [x] **1. Anyone can lock an identity out of signing in.** `src/main.rs:505-507` calls `limiter.failed()` for every
   non-2xx answer; `src/limits.rs:84-86` allows 10 `fetch` / 30 `challenge` / 30 `login` failures per identity per hour.
   Reproduced locally: 10 × `POST /v0/id/{account}/fetch` with body `{}` (400 each) make that identity's real `fetch`
   answer 429 for the rest of the hour. Account ids are public.
   *Fix:* count only real guesses (a bad signature after a consumed challenge), not 400s or unknown challenges; consider
   keying failures on (identity, address /64). Add a test.
-- [ ] **2. `X-Forwarded-For` can be spoofed.** `src/main.rs:369-380` reads only the first header line and does not parse the
+  *Done:* only `bad_signature` counts (`is_guess` in `src/main.rs`): the host checks signatures only after it has taken
+  the request's challenge, so each counted failure cost a challenge. Not keyed per address: a guesser with many
+  addresses would get 10 guesses per hour from each. The remaining lock-out (10 wrong signatures an hour with fresh
+  challenges) is rootcard's accepted risk AR8.
+- [x] **2. `X-Forwarded-For` can be spoofed.** `src/main.rs:369-380` reads only the first header line and does not parse the
   value as an IP; `Dockerfile:17` turns `ROOTCARD_SITE_TRUST_PROXY=1` on and any private peer is trusted, which
   includes docker-proxy (`172.17.0.1`). Junk values become fresh limiter keys; `[v6]:port` escapes /64 grouping.
   *Fix:* take the last entry across `get_all(...)`, require `IpAddr`, otherwise use the peer; make trusted proxy
   addresses explicit config rather than "any private address".
-- [ ] **3. Memory exhaustion through request bodies.** `OPTIONS` has no limit (`src/limits.rs:92`), and every method's
+  *Done:* the last entry over all header lines, parsed as an IP address, else the peer. `ROOTCARD_SITE_TRUST_PROXY`
+  also takes a list of addresses and networks. `1` still means any private address, and the `Dockerfile` keeps `1`,
+  because the proxy's address depends on the deployment. Whether rootcard.org should name it is the owner's call.
+- [x] **3. Memory exhaustion through request bodies.** `OPTIONS` has no limit (`src/limits.rs:92`), and every method's
   body (up to `MAX_BODY` = 6 MiB) is read and copied (`src/main.rs:462`, `:479`). No concurrency limit, no body read
   timeout.
   *Fix:* don't read bodies for `GET`/`HEAD`/`OPTIONS` (or cap them small); give `options` an address limit; add a
   concurrency limit and a read timeout.
+  *Done:* `GET`, `HEAD` and `OPTIONS` bodies are not read; `OPTIONS` is limited to 120 a minute per address; at most
+  32 API requests are read and handled at once (`503 busy` beyond that); a body must arrive within 20 s (`408`); the
+  body is moved, not copied, into the host request.
 
 ## Phase 2: browser code
 
