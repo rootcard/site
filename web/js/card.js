@@ -15,7 +15,7 @@ card.classList.add("placeholder");
 tilt(card);
 
 const ACCOUNT = /^[0-9A-Z]{52}$/;
-let proofRun = 0; // the newest proof check; older ones leave the page alone
+let proofRun = 0; // the newest lookup or proof check; older ones leave the page alone
 let shown = null; // the links of the identity on screen: { account, entries, outcomes }
 let proofTimer;
 
@@ -192,8 +192,12 @@ async function pickLog(account, sent) {
   throw new Error(`This identity is not homed at ${HOME.name}, and no log came with the proof. Ask for the proof with its log.`);
 }
 
-/** Show a verified identity: the card, its facts and what this browser checked. `proof` is the proof's outcome, if any. */
-async function show(log, state, proof) {
+/**
+ * Show a verified identity: the card, its facts and what this browser checked. `proof` is the proof's outcome, if any.
+ * `run` is the lookup or proof check this belongs to: if a newer one started while the profile was fetched, nothing is
+ * shown and the answer is false.
+ */
+async function show(log, state, proof, run) {
   let data = {};
   let profileOk = false;
   if (state.instance && !state.retired && state.instance.home.url === location.origin) {
@@ -203,6 +207,7 @@ async function show(log, state, proof) {
       profileOk = true;
     } catch {}
   }
+  if (run !== proofRun) return false;
   const str = (k) => (typeof data[k] === "string" ? data[k] : undefined);
   renderCard(card, {
     username: state.username,
@@ -249,6 +254,7 @@ async function show(log, state, proof) {
   showProof(proof);
   $("result").hidden = false;
   $("grid").classList.add("has-result");
+  return true;
 }
 
 // ---- linked accounts (SPEC §12.3) ----
@@ -318,7 +324,7 @@ function showProof(proof) {
 
 async function lookup(q) {
   const st = $("lookupStatus");
-  proofRun++; // a proof still being checked must not replace this lookup
+  const run = ++proofRun; // a proof still being checked must not replace this lookup, nor this lookup a newer proof
   clearTimeout(proofTimer);
   status($("proofStatus"), "", "");
   status(st, "busy", "Fetching and verifying…");
@@ -330,10 +336,11 @@ async function lookup(q) {
     if (!log) throw new rc.RootcardError("unknown_account");
     const state = await verify(log);
     if (state.account !== account) throw new rc.RootcardError("account_mismatch");
-    await show(log, state, null);
+    if (!(await show(log, state, null, run))) return;
     status(st, "", "");
     history.replaceState(null, "", `/card?h=${encodeURIComponent(state.handle)}`);
   } catch (e) {
+    if (run !== proofRun) return;
     if (e.code === "ambiguous_handle" && Array.isArray(e.body?.candidates)) {
       status(st, "warn", `Several identities match: ${e.body.candidates.map((c) => c.handle).join(", ")}. Use the longer tag.`);
     } else status(st, "error", explain(e));
@@ -477,8 +484,7 @@ async function verifyProofForm() {
     await rc.checkSupport();
     const r = await checkProof($("proofText").value, $("proofChallenge").value, $("proofRecipient").value);
     if (run !== proofRun) return;
-    await show(r.log, r.state, r.proof);
-    if (run !== proofRun) return;
+    if (!(await show(r.log, r.state, r.proof, run))) return;
     status($("lookupStatus"), "", "");
     // The same summary as on the result, next to the field, for when the card is out of view.
     const level = r.proof.stamp.level;

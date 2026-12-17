@@ -40,6 +40,10 @@ await page.waitForSelector("#step3:not([hidden])", { timeout: 60000 }).catch(asy
 });
 const handle = await page.textContent("#doneHandle");
 step("registered " + handle);
+// The recovery card is taken off the page once registered, so printing the page later cannot print the secret.
+if ((await page.textContent("#cardText")) !== "" || (await page.$$("#printArea > *")).length !== 0) {
+  throw new Error("the recovery card is still on the page after registration");
+}
 await page.screenshot({ path: `${shots}/create3.png` });
 
 await page.goto(BASE + "/account?h=" + encodeURIComponent(handle));
