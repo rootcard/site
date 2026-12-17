@@ -119,4 +119,4 @@ Text:
 - Registration: the gate cannot be bypassed by path tricks.
 - Files: the host key and invites file are created 0600.
 - Docker: the container runs as non-root.
-- Versions: 0.3.5 everywhere.
+- Versions: 0.3.5 everywhere (0.3.6 since, with `curve25519-dalek` 5.1.0 for RUSTSEC-2026-0620).

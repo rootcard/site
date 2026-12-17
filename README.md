@@ -17,7 +17,7 @@ A home built from this repository is **open** like rootcard.org (anyone may regi
 registration needs an invite, handed out as a link) or **closed** (no new identities), and serves all of the pages or
 only the few its users need: see [Open, by invitation or closed](#open-by-invitation-or-closed).
 
-The browser does all the cryptography with the published npm package (`web/vendor/rootcard`, `rootcard@0.3.5`
+The browser does all the cryptography with the published npm package (`web/vendor/rootcard`, `rootcard@0.3.6`
 unchanged, integrity checked against the registry). The server never sees a password or a recovery key.
 
 ## What the pages do
@@ -144,7 +144,7 @@ home.toml        this build's home: rootcard.org
 homes/example    another home built from the same sources
 web/             pages, CSS, JS, logo; web/_partials are included into every page; web/js/links.js checks linked
                  accounts (SPEC §12.3) for the card and account pages
-web/vendor/rootcard   the npm package rootcard@0.3.5 (src/, keytool.html, licenses)
+web/vendor/rootcard   the npm package rootcard@0.3.6 (src/, keytool.html, licenses)
 tests/browser    Playwright end-to-end tests: the whole flow (e2e.mjs), a home by invitation with the minimal pages
                  (invite.mjs)
 ```

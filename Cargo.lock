@@ -160,9 +160,9 @@ dependencies = [
 
 [[package]]
 name = "curve25519-dalek"
-version = "5.0.0"
+version = "5.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23"
+checksum = "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
 dependencies = [
  "cfg-if",
  "cpufeatures 0.3.1",
@@ -577,9 +577,9 @@ checksum = "69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f"
 
 [[package]]
 name = "rootcard"
-version = "0.3.5"
+version = "0.3.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5311c638c35f8540fa3402b19aca797f3e051f12ea8bad0c6bb59491035363c8"
+checksum = "7d419fff90fb214d50fc7b60729d25874be94659cf4394c7ad557b8f513f63b3"
 dependencies = [
  "ed25519-dalek",
  "hkdf",
@@ -589,9 +589,9 @@ dependencies = [
 
 [[package]]
 name = "rootcard-host"
-version = "0.3.5"
+version = "0.3.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f1b840bff504dab07717ef1f2625f497021bbdb0c488ff1b608751c49ac4480d"
+checksum = "0d6de8331983327a671a2693348babbefd454b7931b52ba7f82ca0dac0c52a56"
 dependencies = [
  "rootcard",
  "zeroize",
