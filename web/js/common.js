@@ -285,6 +285,9 @@ export function renderCard(el, c) {
 /** A subtle 3D tilt that follows the pointer. */
 export function tilt(el, base = "") {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // Once per element: a page that shows the card again calls this again.
+  if (el.dataset.tilt) return;
+  el.dataset.tilt = "1";
   el.addEventListener("pointermove", (e) => {
     const r = el.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5;

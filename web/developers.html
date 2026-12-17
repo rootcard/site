@@ -20,7 +20,7 @@
     <div class="grid-3">
       <a class="feature" href="#verify"><h3>Verify users</h3><p>Any server can check "is this really Astra#3F9C, now?"
         with a fresh challenge and <code>verifyProof</code>. No central API.</p></a>
-      <a class="feature" href="#host"><h3>Run your own host</h3><p>Give your service a standard username-and-password
+      <a class="feature" href="#host"><h3>Run your own home</h3><p>Give your service a standard username-and-password
         login with <code>rootcard-host</code>. No password hashes in your database.</p></a>
       <a class="feature" href="#api"><h3>Use {{home.name}}</h3><p>One <!--#if open-->public <!--#endif-->home for the <code>{{home.realm}}</code> realm, with
         the recommended HTTP binding and open CORS.</p></a>
@@ -75,7 +75,7 @@ state.handle    <span class="c">// "Astra#3F9C", for display</span></pre>
           <code>https://id.example.com/create#invite=…</code>) or a <b>closed</b> home
           (<code>ROOTCARD_SITE_REGISTRATION=closed</code>: no new identities). <code>ROOTCARD_SITE_PAGES=minimal</code>
           leaves only the pages its users need: sign-in, look-up, the key tool, the policy and, unless closed,
-          registration. In every mode the identities it holds sign in, prove and move as on any home.</p>
+          registration. In every mode the identities it holds sign in, prove and move as they would on any home.</p>
         <ul class="muted">
           <li>Hosts never see a password and never run Argon2id.</li>
           <li>Build the core without its <code>vault</code> feature.</li>
@@ -240,7 +240,7 @@ rk.fill(0);
           </tbody>
         </table>
       </div>
-      <p></p>
+      <div class="gap"></div>
       <div class="btn-row">
         <a class="btn" href="https://github.com/rootcard/rootcard/blob/main/spec/SPEC.md">Specification</a>
         <a class="btn" href="https://github.com/rootcard/rootcard/blob/main/docs/CONCEPTS.md">Concepts</a>

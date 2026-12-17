@@ -18,6 +18,7 @@ const ACCOUNT = /^[0-9A-Z]{52}$/;
 let proofRun = 0; // the newest lookup or proof check; older ones leave the page alone
 let shown = null; // the links of the identity on screen: { account, entries, outcomes }
 let proofTimer;
+let autoChallenge = null; // the challenge this page filled in from a proof, replaced or cleared when the proof changes
 
 function fact(dl, k, v, mono, note) {
   const dt = document.createElement("dt");
@@ -170,7 +171,10 @@ async function pickLog(account, sent) {
   if (Array.isArray(sent) && sent.length) {
     try {
       sentState = await verify(sent);
+      // A log of another identity is never used for this one's card.
+      if (sentState.account !== account) throw new rc.RootcardError("account_mismatch");
     } catch (e) {
+      sentState = null;
       if (!homeState) throw e;
       notes.push(`The log sent with the proof does not verify (${e.code ?? "error"}); the log at ${HOME.name} was used.`);
     }
@@ -300,7 +304,13 @@ async function checkLinks(indexes) {
       indexes.map(async (i) => {
         const entry = s.entries[i];
         if (entry?.status !== "ok") return;
-        const outcome = await check(entry.link, s.account);
+        let outcome;
+        try {
+          outcome = await check(entry.link, s.account);
+        } catch {
+          // Anything but a rootcard error (a network or browser failure) means the link could not be read: not checked.
+          outcome = { result: "fetch_failed", at: new Date() };
+        }
         if (shown !== s) return;
         s.outcomes.set(entry, outcome);
       }),
@@ -515,6 +525,7 @@ function fromFragment() {
     const b = parseBundle(text);
     $("proofText").value = text;
     $("proofChallenge").value = b.hasStatement ? JSON.stringify(b.statement) : "";
+    autoChallenge = $("proofChallenge").value || null;
     $("proofRecipient").value = "";
     $("proofBox").open = true;
     return true;
@@ -535,10 +546,17 @@ $("proofForm").addEventListener("submit", (e) => {
 });
 $("proofText").addEventListener("input", () => {
   // Use the statement that came with a pasted proof, unless the verifier typed one.
+  const current = $("proofChallenge").value.trim();
+  const ours = !current || current === autoChallenge;
+  let next = "";
   try {
     const b = parseBundle($("proofText").value);
-    if (b.hasStatement && !$("proofChallenge").value.trim()) $("proofChallenge").value = JSON.stringify(b.statement);
+    if (b.hasStatement) next = JSON.stringify(b.statement);
   } catch {}
+  if (ours) {
+    $("proofChallenge").value = next;
+    autoChallenge = next || null;
+  }
   verifySoon();
 });
 $("proofChallenge").addEventListener("input", () => verifySoon());

@@ -44,11 +44,24 @@ const ops = {
   },
 };
 
+/** Overwrite every byte array in `x` (objects and arrays, a few levels deep): this worker's copies of the secrets. */
+function wipe(x, depth = 0) {
+  if (x instanceof Uint8Array) x.fill(0);
+  else if (x && typeof x === "object" && depth < 6) for (const v of Object.values(x)) wipe(v, depth + 1);
+}
+
 self.onmessage = async ({ data }) => {
   const { id, op, args } = data;
+  let result;
   try {
-    self.postMessage({ id, result: await ops[op](...args) });
+    result = await ops[op](...args);
+    // postMessage copies the result, so the worker's copy can be erased right after; so can the copies of the
+    // arguments (the unlocked vault of a password change). The pending recovery key is kept until "forget".
+    self.postMessage({ id, result });
   } catch (e) {
     self.postMessage({ id, error: { code: e?.code, message: String(e?.message ?? e) } });
+  } finally {
+    if (op !== "prepare") wipe(result);
+    wipe(args);
   }
 };

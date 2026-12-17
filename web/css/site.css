@@ -158,7 +158,8 @@ body[data-page="account"] [data-nav="account"] { color: var(--text); background:
 .btn-lg { padding: 1.05rem 1.6rem; font-size: 1.08rem; border-radius: 14px; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 
-label { display: block; font-weight: 600; font-size: 0.93rem; margin-bottom: 0.4rem; }
+label, .label { display: block; font-weight: 600; font-size: 0.93rem; margin-bottom: 0.4rem; }
+.gap { height: 1em; }
 .field { margin-bottom: 1.1rem; }
 .hint { display: block; color: var(--faint); font-size: 0.85rem; font-weight: 400; margin-top: 0.35rem; }
 input[type="text"],
@@ -453,7 +454,7 @@ th.us { color: var(--teal-200); }
 .footer-brand p { color: var(--faint); font-size: 0.92rem; margin-top: 0.8rem; }
 .footer-cols { display: grid; grid-template-columns: repeat(3, minmax(9rem, auto)); gap: 2.5rem; }
 @media (max-width: 640px) { .footer-cols { grid-template-columns: 1fr 1fr; } }
-.footer h4 { font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); margin-bottom: 0.8rem; }
+.footer h2.footer-h { font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); margin-bottom: 0.8rem; }
 .footer-cols a { display: block; color: var(--muted); font-size: 0.93rem; padding: 0.2rem 0; }
 .footer-cols a:hover { color: var(--text); }
 .footer-note { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem 2rem; padding: 1.2rem 0 2rem; border-top: 1px solid var(--line); color: var(--faint); font-size: 0.85rem; }

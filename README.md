@@ -34,6 +34,10 @@ unchanged, integrity checked against the registry). The server never sees a pass
 | `/.well-known/rootcard` | The host pointer ([HST-23]) naming this origin as the base URL, so clients can be given the bare domain |
 | `/.well-known/rootcard-link` | With `operator_account` in `home.toml`: the operator's link token ([LNK-5]), with open CORS, so the operator's identity can list this home's domain as its website (service `web`) |
 | `/policy` | Operator (`operator` in `home.toml`), the live host key from `/v0/host`, what is stored and for how long, how to leave |
+| `POST /invite` | On a home by invitation: checks the invite in the `Rootcard-Invite` header (`204`, or `403`) before `/create` makes a recovery key; 10 per hour per address |
+| `/stats.json` | The number of identities homed here, counted once a minute, for the home page |
+| `/sitemap.xml` | Every page served that is not marked `noindex` |
+| `/download/rootcard-keytool.html` | The key tool file as an attachment, when the `keytool` page is served |
 
 Every page is served with a strict CSP (`script-src 'self'`, no inline script or style, nothing third-party unless
 `ROOTCARD_SITE_WEBPULSE_ID` turns on the WebPulse tracker, which `/create` and `/account` never load), `nosniff`,
