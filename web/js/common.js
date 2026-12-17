@@ -182,6 +182,9 @@ export function work(op, ...args) {
       } else p.resolve(data.result);
     };
     worker.onerror = (e) => {
+      // A dead worker answers nothing more: drop it, so the next call starts a new one instead of waiting forever.
+      worker.terminate();
+      worker = undefined;
       for (const p of pending.values()) p.reject(new Error(e.message || "worker failed"));
       pending.clear();
     };

@@ -25,7 +25,8 @@ tilt(preview);
 // it does not stay in the history or end up in a screenshot.
 const inviteField = $("invite");
 function inviteFromLink() {
-  const fromLink = new URLSearchParams(location.hash.slice(1)).get("invite") ?? new URLSearchParams(location.search).get("invite");
+  // Only the fragment: a query string reaches the server's and proxies' logs.
+  const fromLink = new URLSearchParams(location.hash.slice(1)).get("invite");
   if (fromLink) {
     inviteField.value = fromLink.trim();
     inviteField.removeAttribute("aria-invalid");
@@ -155,8 +156,10 @@ $("step1").addEventListener("submit", (e) => {
   });
 });
 
+/** Whether an activation is running: Activate stays disabled until it ends, whatever the checkbox does meanwhile. */
+let activating = false;
 function updateActivate() {
-  $("activate").disabled = !($("saved").checked && cardSaved);
+  $("activate").disabled = activating || !($("saved").checked && cardSaved);
   if ($("saved").checked && !cardSaved) status($("status2"), "warn", "Download or print the card first.");
   else status($("status2"), "", "");
 }
@@ -171,9 +174,15 @@ $("printCard").addEventListener("click", () => {
   cardSaved = true;
   updateActivate();
 });
+/** Take the recovery card off the page, so that printing the page later cannot print the secret. */
+function clearCard() {
+  $("cardText").textContent = "";
+  $("printArea").replaceChildren();
+  reg = null;
+}
 async function startOver() {
   await work("forget");
-  reg = null;
+  clearCard();
   built = null;
   registered = null;
   $("restart").hidden = false;
@@ -184,9 +193,20 @@ async function startOver() {
 }
 $("restart").addEventListener("click", () => startOver());
 
-$("activate").addEventListener("click", () => {
+$("activate").addEventListener("click", async () => {
+  if (activating) return;
+  activating = true;
+  try {
+    await activate();
+  } finally {
+    activating = false;
+    // Only the button: the status line keeps what the activation said.
+    $("activate").disabled = !($("saved").checked && cardSaved);
+  }
+});
+function activate() {
   const panel = $("step2");
-  busy(panel, async () => {
+  return busy(panel, async () => {
     try {
       if (!registered) {
         const { password } = checkInputs();
@@ -238,6 +258,7 @@ $("activate").addEventListener("click", () => {
       $("doneHandle").textContent = state.handle;
       $("signin").href = `/account?h=${encodeURIComponent(state.handle)}`;
       $("viewCard").href = `/card?h=${encodeURIComponent(state.handle)}`;
+      clearCard();
       step(3);
     } catch (err) {
       if (err?.code === "handle_taken") {
@@ -250,7 +271,7 @@ $("activate").addEventListener("click", () => {
       status($("status2"), "error", explain(err));
     }
   });
-});
+}
 
 $("saveAccount").addEventListener("click", () => {
   if (!done) return;

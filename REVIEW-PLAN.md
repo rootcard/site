@@ -41,21 +41,26 @@ Tick a box when the fix is merged. Line numbers refer to `0da7ed7`.
 
 ## Phase 2: browser code
 
-- [ ] **4. The recovery card stays on the page.** `web/js/create.js:174-184` (`startOver`) and the success path after
+- [x] **4. The recovery card stays on the page.** `web/js/create.js:174-184` (`startOver`) and the success path after
   `:205` leave the card in `#cardText`, `#printArea` and `reg`. Ctrl+P afterwards prints the secret recovery card.
   *Fix:* clear both elements and set `reg = null` after registration and in `startOver()`.
-- [ ] **5. A dead worker hangs the page.** `web/js/common.js:184-187`: `onerror` rejects pending calls but keeps the worker,
+  *Done:* `clearCard()` after registration and in `startOver()`; `tests/browser/e2e.mjs` checks it (it fails on the old page).
+- [x] **5. A dead worker hangs the page.** `web/js/common.js:184-187`: `onerror` rejects pending calls but keeps the worker,
   so later `work()` calls never settle.
   *Fix:* `worker.terminate(); worker = undefined;` in `onerror`; optionally a timeout.
-- [ ] **6. Activate can run twice.** `web/js/create.js:158-163`, `:187-189`: `#saved` stays live during `busy`, so
+  *Done:* the worker is terminated and dropped, so the next call starts a new one.
+- [x] **6. Activate can run twice.** `web/js/create.js:158-163`, `:187-189`: `#saved` stays live during `busy`, so
   untick/retick re-enables Activate while Argon2id runs and a second registration is built. (Not fully traced.)
   *Fix:* an in-flight flag checked by `updateActivate`, or disable `#saved` in `busy`.
-- [ ] **7. Card page: a slow lookup overwrites a proof result.** `web/js/card.js:319-341`, `show()` at `:196-252`: the
+  *Done:* an `activating` flag keeps Activate disabled until the run ends; a second click returns at once.
+- [x] **7. Card page: a slow lookup overwrites a proof result.** `web/js/card.js:319-341`, `show()` at `:196-252`: the
   stamp disappears while `#proofStatus` still says valid.
   *Fix:* one run counter for lookup and proof, checked after every await (also inside `show()`).
-- [ ] **8. Invite accepted from the query string.** `web/js/create.js:28` falls back to `?invite=`, which reaches server
+  *Done:* lookups take a run number too, and `show()` checks it after fetching the profile.
+- [x] **8. Invite accepted from the query string.** `web/js/create.js:28` falls back to `?invite=`, which reaches server
   and proxy logs; the README promises `#invite=` only.
   *Fix:* drop the query-string fallback.
+  *Done:* only `#invite=` is read.
 
 ## Phase 3: content and docs
 
